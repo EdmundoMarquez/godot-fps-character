@@ -6,24 +6,35 @@ namespace Tempo.FPCharacter
 	public partial class CameraController : Node3D
     {
 
-		[Export] private Node3D playerController = null;
 		[Export] private Marker3D cameraControllerAnchor = null;
-		[Export] private InputController playerInput = null;
 		[ExportCategory("Look Settings")]
 		[Export] private float mouseSensitivity = 0.005f;
 		[Export] private float lookXLimit = 80f;
+		private CharacterBody3D _characterBody = null;
+		private InputController _playerInput = null;
 		private Vector3 inputRotation;
 		private Vector2 mouseInput;
 		private bool canTick = false;
 
-        public override void _Ready()
+        public void Initialize(InputController inputController, CharacterBody3D characterBody)
 		{
+			//Set mouse mode to captured (ideal for first person camera)
 			DisplayServer.MouseSetMode(DisplayServer.MouseMode.Captured);
-			inputRotation.Y = playerController.Rotation.Y;
+
+			//Set this node to move independently from the characterController
+			TopLevel = true;
+
+			//Setup components
+			_characterBody = characterBody;
+			_playerInput = inputController;
+
+			inputRotation.Y = _characterBody.Rotation.Y;
+			canTick = true;
 		}
 
-        public override void _PhysicsProcess(double delta)
+        public void Tick(double delta)
         {
+			if(!canTick) return;
 			HandleRotation();
         }
 
@@ -34,7 +45,7 @@ namespace Tempo.FPCharacter
 		private void HandleRotation()
 		{
 			// GD.Print($"Look Input : {lookInput}");
-			mouseInput += playerInput.Look * mouseSensitivity;
+			mouseInput += _playerInput.Look * mouseSensitivity;
 
 			inputRotation.X = Mathf.Clamp(inputRotation.X + mouseInput.Y, Mathf.DegToRad(-lookXLimit), Mathf.DegToRad(lookXLimit));
 			inputRotation.Y += mouseInput.X;
@@ -43,7 +54,7 @@ namespace Tempo.FPCharacter
 			cameraControllerAnchor.Basis =  Basis.FromEuler(new Vector3(inputRotation.X, 0,0));
 
 			//Rotate character left / right (parent node)
-			playerController.GlobalBasis = Basis.FromEuler(new Vector3(0, inputRotation.Y,0));
+			_characterBody.GlobalBasis = Basis.FromEuler(new Vector3(0, inputRotation.Y,0));
 
 			GlobalTransform = cameraControllerAnchor.GetGlobalTransformInterpolated();
 

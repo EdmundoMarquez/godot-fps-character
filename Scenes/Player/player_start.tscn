@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://ccm8ebdgbp1x"]
+
+[ext_resource type="Script" uid="uid://ce7xtrtlonxtl" path="res://Scripts/Core/PlayerStart.cs" id="1_2fqfb"]
+[ext_resource type="Texture2D" uid="uid://cgd1hmgfken8p" path="res://icon.svg" id="2_llgee"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kry3j"]
+albedo_color = Color(0.99215686, 0.48235294, 0, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_21xkr"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_344ge"]
+albedo_texture = ExtResource("2_llgee")
+billboard_mode = 2
+billboard_keep_scale = true
+
+[node name="PlayerStart" type="Node3D" unique_id=1466596402]
+transform = Transform3D(0.7660445, 0, -0.6427876, 0, 1, 0, 0.6427876, 0, 0.7660445, 0, 0, 0)
+script = ExtResource("1_2fqfb")
+
+[node name="Visuals" type="Node3D" parent="." unique_id=1106652471]
+
+[node name="ArrowMesh" type="MeshInstance3D" parent="Visuals" unique_id=1049079510]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.24999994, 0.75)
+layers = 524288
+material_override = SubResource("StandardMaterial3D_kry3j")
+mesh = SubResource("CylinderMesh_21xkr")
+
+[node name="Sprite3D" type="Sprite3D" parent="Visuals" unique_id=1040743010]
+layers = 524288
+material_override = SubResource("StandardMaterial3D_344ge")
+texture = ExtResource("2_llgee")
+
+[node name="Label3D" type="Label3D" parent="Visuals" unique_id=843632409]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+layers = 524288
+billboard = 2
+modulate = Color(1, 0.38431373, 0, 1)
+text = "START"

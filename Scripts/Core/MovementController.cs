@@ -3,9 +3,8 @@ using System;
 
 namespace Tempo.FPCharacter
 {
-	public partial class MovementController : CharacterBody3D
+	public partial class MovementController : Node3D
 	{
-		[Export] private InputController playerInput = null;
 		[ExportCategory("Movement Settings")]
 		[Export] private float walkSpeed = 5f;
 		[Export] private float sprintSpeed = 10f;
@@ -18,7 +17,9 @@ namespace Tempo.FPCharacter
 		[Export] private float crouchingHeight = 1f;
 		[Export] private float crouchSpeedSmooth = 10f;
 
-		private CollisionShape3D collision;
+		private InputController _playerInput = null;
+		private CharacterBody3D _characterBody;
+		private CollisionShape3D _collision;
 		private Vector3 playerVelocity;
 		private bool isCrouching = false;
 		private bool isSprinting = false;
@@ -31,24 +32,31 @@ namespace Tempo.FPCharacter
 			currentHeight = standingHeight;
 		}
 
-		public override void _Ready()
+		public void Initialize(InputController inputController, CharacterBody3D characterBody, CollisionShape3D collision)
 		{
-			collision = GetNode<CollisionShape3D>("CollisionShape3D");
+			//Setup components
+			_playerInput = inputController;
+			_characterBody = characterBody;
+			_collision = collision;
 
 			//Subscribe to input events
-			playerInput.CrouchPressed += OnCrouch;
-			playerInput.JumpPressed += OnJump;
+			_playerInput.CrouchPressed += OnCrouch;
+			_playerInput.JumpPressed += OnJump;
+			
+			canTick = true;
 		}
 
 		public override void _ExitTree()
 		{
 			//Unsuscribe input events
-			playerInput.CrouchPressed -= OnCrouch;
-			playerInput.JumpPressed -= OnJump;
+			if(_playerInput == null) return;
+			_playerInput.CrouchPressed -= OnCrouch;
+			_playerInput.JumpPressed -= OnJump;
 		}
 
-		public override void _PhysicsProcess(double delta)
+		public void Tick(double delta)
 		{
+			if(!canTick) return;
 			HandleGroundCheck((float) delta);
 			HandleSprint();
 			HandleMovement();
@@ -63,13 +71,13 @@ namespace Tempo.FPCharacter
 		private void HandleMovement()
 		{
 			// Calculate movement direction
-			Vector3 moveDirection = Velocity;
-			Vector2 input = playerInput.Move;
-			Vector3 direction = (Transform.Basis * new Vector3(input.X, 0, input.Y)).Normalized();
+			Vector3 moveDirection = _characterBody.Velocity;
+			Vector2 input = _playerInput.Move;
+			Vector3 direction = (_characterBody.Transform.Basis * new Vector3(input.X, 0, input.Y)).Normalized();
 
 			//Determine speed based on input
 			float currentSpeed = walkSpeed;
-			if(isSprinting && IsOnFloor() && input.Length() > 0.1f)
+			if(isSprinting && _characterBody.IsOnFloor() && input.Length() > 0.1f)
 			{
 				currentSpeed = sprintSpeed;
 			}
@@ -91,17 +99,17 @@ namespace Tempo.FPCharacter
 			else
 			{
 				// Smoothly stop when no input
-				moveDirection.X = Mathf.MoveToward(Velocity.X, 0, currentSpeed);
-				moveDirection.Z = Mathf.MoveToward(Velocity.Z, 0, currentSpeed);
+				moveDirection.X = Mathf.MoveToward(_characterBody.Velocity.X, 0, currentSpeed);
+				moveDirection.Z = Mathf.MoveToward(_characterBody.Velocity.Z, 0, currentSpeed);
 			}
 
 
 			//Apply movement to character body
-			Velocity = moveDirection;
+			_characterBody.Velocity = moveDirection;
 			
 			// GD.Print($"Move Input: {input} \n Move Direction: {moveDirection} \n --------------------------");
 			
-			MoveAndSlide();
+			_characterBody.MoveAndSlide();
 		}
 
 		/// <summary>
@@ -111,13 +119,13 @@ namespace Tempo.FPCharacter
 		private void HandleGroundCheck(float delta)
 		{
 			//Check if the character is grounded
-			var spaceState = GetWorld3D().DirectSpaceState;
+			var spaceState = _characterBody.GetWorld3D().DirectSpaceState;
 			// Define where the raycast starts and ends from the center of the capsule
 			Vector3 from = GlobalPosition + Vector3.Down * (currentHeight / 2);
 			Vector3 to = GlobalPosition - Vector3.Down * (currentHeight / 2);
 	
 			// Perform a raycast in the world space, checking for collisions with objects tagged as floors or platforms
-			var query = PhysicsRayQueryParameters3D.Create(from, to, CollisionMask, [GetRid()]);
+			var query = PhysicsRayQueryParameters3D.Create(from, to, _characterBody.CollisionMask, [_characterBody.GetRid()]);
 			var result = spaceState.IntersectRay(query);
 			if (result.Count < 1)
 			{
@@ -153,7 +161,7 @@ namespace Tempo.FPCharacter
 				Height = currentHeight 
 			};
 
-			collision.Shape = shape;
+			_collision.Shape = shape;
 
 			// GD.Print($"Current shape height: {currentHeight}. Crouch {isCrouching}");
 		}
@@ -164,7 +172,7 @@ namespace Tempo.FPCharacter
 		/// </summary>
 		private void OnJump()
 		{
-			if(!IsOnFloor()) return;
+			if(!_characterBody.IsOnFloor()) return;
 			// Calculate the upward velocity needed to reach the desired jump height
 			// Formula: Mathf.Sqrt(jumpHeight * -2f * gravity)
 			playerVelocity.Y = Mathf.Sqrt(jumpHeight * -2f * gravity);
@@ -185,7 +193,7 @@ namespace Tempo.FPCharacter
 		private void HandleSprint()
 		{
 			if(isCrouching) return;
-			isSprinting = playerInput.SprintHold;
+			isSprinting = _playerInput.SprintHold;
 		}
 	}	
 }
