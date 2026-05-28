@@ -17,7 +17,6 @@ billboard_mode = 2
 billboard_keep_scale = true
 
 [node name="PlayerStart" type="Node3D" unique_id=1466596402]
-transform = Transform3D(0.7660445, 0, -0.6427876, 0, 1, 0, 0.6427876, 0, 0.7660445, 0, 0, 0)
 script = ExtResource("1_2fqfb")
 
 [node name="Visuals" type="Node3D" parent="." unique_id=1106652471]

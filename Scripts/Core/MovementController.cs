@@ -10,7 +10,6 @@ namespace Tempo.FPCharacter
 		[Export] private float sprintSpeed = 10f;
 		[Export] private float crouchSpeed = 2.5f;
 		[Export] private float jumpHeight = 2f;
-		[Export] private float gravity = -9.81f;
 
 		[ExportCategory("Crouch Settings")]
 		[Export] private float standingHeight = 2f;
@@ -20,11 +19,15 @@ namespace Tempo.FPCharacter
 		private InputController _playerInput = null;
 		private CharacterBody3D _characterBody;
 		private CollisionShape3D _collision;
+		private Marker3D _cameraMarker;
+		private StepHandler _stepHandler;
 		private Vector3 playerVelocity;
 		private bool isCrouching = false;
 		private bool isSprinting = false;
 		private float currentHeight;
 		private bool canTick = false;
+
+		private float gravity = (float)ProjectSettings.GetSetting("physics/3d/default_gravity") * -1f;
 
 		public override void _EnterTree()
 		{
@@ -38,6 +41,10 @@ namespace Tempo.FPCharacter
 			_playerInput = inputController;
 			_characterBody = characterBody;
 			_collision = collision;
+			_cameraMarker = GetParent().GetNode<Marker3D>("Marker3D");
+
+			_stepHandler = GetNode<StepHandler>("StepHandler");
+			_stepHandler.Initialize(characterBody, collision);
 
 			//Subscribe to input events
 			_playerInput.CrouchPressed += OnCrouch;
@@ -59,7 +66,7 @@ namespace Tempo.FPCharacter
 			if(!canTick) return;
 			HandleGroundCheck((float) delta);
 			HandleSprint();
-			HandleMovement();
+			HandleMovement((float) delta);
 			HandleCrouch((float)delta);
 		}
 
@@ -68,8 +75,9 @@ namespace Tempo.FPCharacter
 		/// Calculates target direction and move direction of body and exectutes movement through time using delta.
 		/// </summary>
 		/// <param name="delta">Delta is the time between frames in seconds.</param>
-		private void HandleMovement()
+		private void HandleMovement(float delta)
 		{
+			_stepHandler.Tick();
 			// Calculate movement direction
 			Vector3 moveDirection = _characterBody.Velocity;
 			Vector2 input = _playerInput.Move;
@@ -109,7 +117,11 @@ namespace Tempo.FPCharacter
 			
 			// GD.Print($"Move Input: {input} \n Move Direction: {moveDirection} \n --------------------------");
 			
-			_characterBody.MoveAndSlide();
+			if(!_stepHandler.SnapUpToStairsCheck(delta))
+			{
+				_characterBody.MoveAndSlide();
+                _stepHandler.SnapDownToStairsCheck();
+			}
 		}
 
 		/// <summary>
@@ -133,9 +145,6 @@ namespace Tempo.FPCharacter
 				playerVelocity.Y += gravity * delta;
 				return;
 			}
-
-			// Reset vertical velocity to a small negative value to ensure the character stays grounded
-			playerVelocity.Y = -2f;
 		}
 
         /// <summary>
@@ -162,6 +171,8 @@ namespace Tempo.FPCharacter
 			};
 
 			_collision.Shape = shape;
+			_collision.Position = new Vector3(_collision.Position.X, currentHeight / 2, _collision.Position.Z);
+			_cameraMarker.Position = new Vector3(_cameraMarker.Position.X, currentHeight, _cameraMarker.Position.Z);
 
 			// GD.Print($"Current shape height: {currentHeight}. Crouch {isCrouching}");
 		}

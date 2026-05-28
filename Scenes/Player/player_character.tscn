@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://tkqff1hh3wsj" path="res://Scripts/Core/CameraController.cs" id="2_82a6j"]
 [ext_resource type="Script" uid="uid://bgqqnpvfnkfe" path="res://Scripts/Input/InputController.cs" id="3_bex70"]
 [ext_resource type="Script" uid="uid://dacv8of7eqg2p" path="res://Scripts/Core/MovementController.cs" id="4_hplj0"]
+[ext_resource type="Script" uid="uid://dqah5qqw7koxp" path="res://Scripts/Core/StepHandler.cs" id="5_82a6j"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_bo1nx"]
 
@@ -18,15 +19,16 @@ bottom_radius = 0.1
 height = 0.5
 
 [node name="PlayerCharacter" type="CharacterBody3D" unique_id=2032811037]
-transform = Transform3D(-0.9063079, 0, 0.4226181, 0, 1, 0, -0.4226181, 0, -0.9063079, 0, 0, 0)
 collision_layer = 2
 collision_mask = 3
 script = ExtResource("1_1w75v")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=1839031709]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("CapsuleShape3D_bo1nx")
 
 [node name="Visuals" type="Node3D" parent="." unique_id=2006724289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="PlayerMesh" type="MeshInstance3D" parent="Visuals" unique_id=1809389210]
 cast_shadow = 0
@@ -34,13 +36,12 @@ mesh = SubResource("CapsuleMesh_8gbba")
 
 [node name="ArrowMesh" type="MeshInstance3D" parent="Visuals" unique_id=1468266489]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.25, -0.75)
-visible = false
 layers = 524288
 material_override = SubResource("StandardMaterial3D_344ge")
 mesh = SubResource("CylinderMesh_21xkr")
 
 [node name="CameraController" type="Node3D" parent="." unique_id=1836928744 node_paths=PackedStringArray("cameraControllerAnchor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79999995, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 script = ExtResource("2_82a6j")
 cameraControllerAnchor = NodePath("../Marker3D")
 lookXLimit = 90.0
@@ -53,6 +54,23 @@ script = ExtResource("3_bex70")
 
 [node name="MovementController" type="Node3D" parent="." unique_id=1848489262]
 script = ExtResource("4_hplj0")
+standingHeight = 1.8
+
+[node name="StepHandler" type="Node3D" parent="MovementController" unique_id=665180177]
+script = ExtResource("5_82a6j")
+
+[node name="StairsAheadRaycast" type="RayCast3D" parent="MovementController/StepHandler" unique_id=1114043449]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -1)
+target_position = Vector3(0, -0.55, 0)
+collision_mask = 2
+debug_shape_custom_color = Color(1, 0, 1, 1)
+debug_shape_thickness = 5
+
+[node name="StairsBelowRaycast" type="RayCast3D" parent="MovementController/StepHandler" unique_id=285610155]
+target_position = Vector3(0, -0.75, 0)
+collision_mask = 3
+debug_shape_custom_color = Color(0, 0, 1, 1)
+debug_shape_thickness = 5
 
 [node name="Marker3D" type="Marker3D" parent="." unique_id=1370738452]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79999995, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
